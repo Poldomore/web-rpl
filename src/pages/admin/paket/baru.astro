@@ -1,0 +1,19 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import PackageForm from '@/components/admin/PackageForm.astro';
+import { savePackage } from '@/lib/admin';
+
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  fd.delete('id');
+  error = await savePackage(fd);
+  if (!error) return Astro.redirect('/admin/paket', 303);
+}
+---
+<Admin>
+  <div class="stack" style="gap: 24px">
+    <h1 class="admin-title">Tambah paket</h1>
+    <PackageForm error={error} />
+  </div>
+</Admin>

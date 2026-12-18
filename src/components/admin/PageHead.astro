@@ -1,0 +1,12 @@
+---
+/* Admin page header from Figma: overline, title, subtitle, optional action (default slot) on the right. */
+const { overline, title, sub } = Astro.props as { overline: string; title: string; sub?: string };
+---
+<div class="between" style="align-items: flex-end">
+  <div class="page-head">
+    <span class="overline">{overline}</span>
+    <h1 class="admin-title">{title}</h1>
+    {sub && <p>{sub}</p>}
+  </div>
+  <slot />
+</div>

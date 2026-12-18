@@ -1,8 +1,7 @@
 node_modules
-.next
-.next-*
+dist
+.astro
 data
 .env*.local
-next-env.d.ts
 *.tsbuildinfo
 .agents

@@ -1,0 +1,44 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import { getSetting } from '@/lib/db';
+import { saveSettings } from '@/lib/admin';
+
+let error: string | null = null;
+let saved = false;
+if (Astro.request.method === 'POST') {
+  error = saveSettings(await Astro.request.formData());
+  saved = !error;
+}
+const keys = ['OWNER_WA_NUMBER', 'ANNOUNCEMENT_TEXT', 'MIN_LEAD_DAYS', 'CONTRACT_DAYS'] as const;
+const values = Object.fromEntries(keys.map((k) => [k, getSetting(k)])) as Record<(typeof keys)[number], string>;
+---
+<Admin>
+  <div class="stack" style="gap: 24px">
+    <h1 class="admin-title">Pengaturan</h1>
+    <form method="post" class="card card-pad stack" style="max-width: 640px">
+      <div class="field">
+        <label for="wa">Nomor WhatsApp owner</label>
+        <input class="input" id="wa" name="OWNER_WA_NUMBER" type="tel" required value={values.OWNER_WA_NUMBER} />
+        <span class="hint">Pelanggan diarahkan ke nomor ini setelah membayar.</span>
+      </div>
+      <div class="field">
+        <label for="ann">Teks announcement bar</label>
+        <input class="input" id="ann" name="ANNOUNCEMENT_TEXT" maxlength="200" value={values.ANNOUNCEMENT_TEXT} />
+        <span class="hint">Kosongkan untuk menyembunyikan.</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="lead">Minimal hari pemesanan (H+)</label>
+          <input class="input" id="lead" name="MIN_LEAD_DAYS" type="number" min="0" max="30" required value={values.MIN_LEAD_DAYS} />
+        </div>
+        <div class="field">
+          <label for="days">Durasi kontrak (hari)</label>
+          <input class="input" id="days" name="CONTRACT_DAYS" type="number" min="1" max="90" required value={values.CONTRACT_DAYS} />
+        </div>
+      </div>
+      {error && <div class="alert" role="alert">{error}</div>}
+      {saved && <div class="alert alert-info" role="status">Pengaturan tersimpan.</div>}
+      <button class="btn btn-primary" style="align-self: start">Simpan</button>
+    </form>
+  </div>
+</Admin>

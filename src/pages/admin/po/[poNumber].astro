@@ -1,0 +1,126 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import StatusBadge from '@/components/admin/StatusBadge.astro';
+import { Icon } from '@/components/icons';
+import { db, getPO } from '@/lib/db';
+import { markPaid, cancelPO } from '@/lib/admin';
+import { rupiah, formatDateTime, SCHEME_LABEL, PAYMENT_LABEL, METHOD_LABEL, type PayMethod } from '@/lib/format';
+import { scheduleText, waLink } from '@/lib/wa';
+
+const poNumber = Astro.params.poNumber!;
+let payError: string | null = null;
+let cancelError: string | null = null;
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  fd.set('poNumber', poNumber);
+  if (fd.get('_action') === 'markPaid') payError = markPaid(fd, Astro.locals.admin.id);
+  else cancelError = cancelPO(fd);
+  if (!payError && !cancelError) return Astro.redirect(`/admin/po/${poNumber}`, 303);
+}
+
+const data = getPO(poNumber);
+if (!data) return new Response(null, { status: 404 });
+const { po, items, txs } = data;
+const markedBy = po.markedPaidBy ? (db.prepare('SELECT name, email FROM AdminUser WHERE id = ?').get(po.markedPaidBy) as { name: string; email: string } | undefined) : undefined;
+const isContract = po.scheme === 'CONTRACT';
+---
+<Admin>
+  <div class="stack" style="gap: 24px">
+    <a href="/admin/po" class="back-link"><Icon name="arrowLeft" /> Daftar PO</a>
+    <div class="between">
+      <div>
+        <h1 class="admin-title">{po.poNumber}</h1>
+        <p class="muted small" style="margin: 4px 0 0">Dibuat {formatDateTime(po.createdAt)}</p>
+      </div>
+      <div class="row" style="flex-wrap: wrap">
+        <StatusBadge status={po.status} />
+        <a class="btn btn-secondary btn-sm" href={waLink(po.phone)} target="_blank" rel="noreferrer">Chat pelanggan</a>
+      </div>
+    </div>
+
+    <div class="layout-2">
+      <div class="stack" style="gap: 24px">
+        <section class="card card-pad">
+          <h2 style="font-size: 1.05rem; margin-bottom: 12px">Pelanggan</h2>
+          <dl class="kv" style="margin: 0">
+            <dt>Nama</dt><dd>{po.recipientName}</dd>
+            <dt>No. HP</dt><dd>{po.phone}</dd>
+            <dt>Alamat</dt><dd style="white-space: pre-line">{po.address}</dd>
+            <dt>Catatan</dt><dd>{po.notes || '-'}</dd>
+          </dl>
+        </section>
+        <section class="card card-pad table-wrap">
+          <h2 style="font-size: 1.05rem; margin-bottom: 12px">Item</h2>
+          <table class="table">
+            <thead><tr><th>Paket</th><th>Harga</th><th>Porsi</th><th>Subtotal{isContract ? ' /hari' : ''}</th></tr></thead>
+            <tbody>
+              {items.map((i) => (
+                <tr><td>{i.packageName}</td><td>{rupiah(i.unitPrice)}</td><td>{i.qty}</td><td class="price">{rupiah(i.lineTotal)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+        <section class="card card-pad table-wrap">
+          <h2 style="font-size: 1.05rem; margin-bottom: 12px">Riwayat transaksi</h2>
+          <table class="table">
+            <thead><tr><th>Waktu</th><th>Ref</th><th>Metode</th><th>Nominal</th><th>Status</th></tr></thead>
+            <tbody>
+              {txs.map((t) => (
+                <tr>
+                  <td>{formatDateTime(t.paidAt || t.createdAt)}</td>
+                  <td class="small">{t.gatewayRef}</td>
+                  <td>{t.method === 'MANUAL' ? 'Pelunasan manual' : METHOD_LABEL[t.method as PayMethod] ?? t.method}</td>
+                  <td class="price">{rupiah(t.amount)}</td>
+                  <td>{t.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <aside class="stack" style="gap: 24px">
+        <section class="card card-pad">
+          <h2 style="font-size: 1.05rem; margin-bottom: 12px">Skema & pembayaran</h2>
+          <dl class="kv" style="margin: 0">
+            <dt>Skema</dt><dd>{SCHEME_LABEL[po.scheme]}{isContract ? ` (${po.contractDays} hari)` : ''}</dd>
+            <dt>{isContract ? 'Periode' : 'Kirim'}</dt><dd>{scheduleText(po)}</dd>
+            <dt>Opsi</dt><dd>{PAYMENT_LABEL[po.paymentOption]}</dd>
+            <dt>Total</dt><dd>{rupiah(po.grandTotal)}</dd>
+            <dt>Dibayar</dt><dd>{rupiah(po.amountPaid)}</dd>
+            <dt>Sisa</dt><dd>{rupiah(po.grandTotal - po.amountPaid)}</dd>
+            {po.markedPaidAt && <><dt>Ditandai lunas</dt><dd>{markedBy?.name ?? '-'}, {formatDateTime(po.markedPaidAt)}</dd></>}
+            {po.cancelReason && <><dt>Alasan batal</dt><dd>{po.cancelReason}</dd></>}
+          </dl>
+        </section>
+
+        {po.status === 'DP_PAID' && (
+          <form method="post" class="card card-pad stack">
+            <h2 style="font-size: 1.05rem">Tandai lunas</h2>
+            <input type="hidden" name="_action" value="markPaid" />
+            <label class="row small" style="align-items: flex-start">
+              <input type="checkbox" name="confirm" required style="margin-top: 4px; accent-color: var(--green)" />
+              <span>Saya sudah menerima pelunasan {rupiah(po.grandTotal - po.amountPaid)} dari pelanggan.</span>
+            </label>
+            {payError && <span class="error-text">{payError}</span>}
+            <button class="btn btn-primary btn-block">Tandai lunas</button>
+          </form>
+        )}
+
+        {po.status !== 'EXPIRED' && po.status !== 'CANCELLED' && (
+          <form method="post" class="card card-pad stack">
+            <h2 style="font-size: 1.05rem">Batalkan PO</h2>
+            <input type="hidden" name="_action" value="cancel" />
+            <div class="field">
+              <label for="reason">Alasan</label>
+              <textarea class="input" id="reason" name="reason" required maxlength="300"></textarea>
+            </div>
+            {cancelError && <span class="error-text">{cancelError}</span>}
+            <p class="hint" style="margin: 0">Refund (jika ada) diurus manual.</p>
+            <button class="btn btn-danger btn-block">Batalkan PO</button>
+          </form>
+        )}
+      </aside>
+    </div>
+  </div>
+</Admin>

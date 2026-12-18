@@ -1,0 +1,60 @@
+---
+import type { Package } from '@/lib/db';
+
+const { pkg, error } = Astro.props as { pkg?: Package; error?: string | null };
+const contents: string[] = pkg ? JSON.parse(pkg.contents) : [];
+---
+<form method="post" enctype="multipart/form-data" class="card card-pad stack" style="max-width: 760px">
+  <input type="hidden" name="_action" value="save" />
+  <div class="form-grid">
+    <div class="field">
+      <label for="name">Nama paket *</label>
+      <input class="input" id="name" name="name" required maxlength="80" value={pkg?.name} />
+      {pkg && <span class="hint">URL: /paket/{pkg.slug}</span>}
+    </div>
+    <div class="field">
+      <label for="category">Kategori *</label>
+      <input class="input" id="category" name="category" required maxlength="40" placeholder="Ayam, Sapi, Ikan…" value={pkg?.category} />
+    </div>
+  </div>
+  <div class="field">
+    <label for="description">Deskripsi</label>
+    <textarea class="input" id="description" name="description" maxlength="600">{pkg?.description}</textarea>
+  </div>
+  <div class="field">
+    <label for="contents">Isi paket * <span class="muted">(satu per baris)</span></label>
+    <textarea class="input" id="contents" name="contents" required rows="5">{contents.join('\n')}</textarea>
+  </div>
+  <div class="form-grid">
+    <div class="field">
+      <label for="pricePerPortion">Harga per porsi (Rp) *</label>
+      <input class="input" id="pricePerPortion" name="pricePerPortion" inputmode="numeric" required value={pkg?.pricePerPortion} />
+    </div>
+    <div class="field">
+      <label for="contractPricePerPortion">Harga kontrak per porsi per hari (Rp)</label>
+      <input class="input" id="contractPricePerPortion" name="contractPricePerPortion" inputmode="numeric" value={pkg?.contractPricePerPortion ?? ''} />
+      <span class="hint">Kosongkan untuk memakai harga per porsi.</span>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="field">
+      <label for="image">Foto {pkg ? '' : '*'}</label>
+      {pkg && <img src={pkg.imageUrl} alt="" class="thumb" style="width: 120px; height: 90px" />}
+      <input class="input" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!pkg} />
+      <span class="hint">JPG/PNG/WebP, maks. 3 MB.</span>
+    </div>
+    <div class="field">
+      <label for="sortOrder">Urutan tampil</label>
+      <input class="input" id="sortOrder" name="sortOrder" type="number" value={pkg?.sortOrder ?? 0} />
+    </div>
+  </div>
+  <div class="row" style="flex-wrap: wrap; gap: 24px">
+    <label class="row"><input type="checkbox" name="isActive" checked={pkg ? !!pkg.isActive : true} style="accent-color: var(--green)" /> Aktif (tampil di situs)</label>
+    <label class="row"><input type="checkbox" name="isFeatured" checked={!!pkg?.isFeatured} style="accent-color: var(--green)" /> Tandai unggulan</label>
+  </div>
+  {error && <div class="alert" role="alert">{error}</div>}
+  <div class="row">
+    <button class="btn btn-primary">Simpan paket</button>
+    <a href="/admin/paket" class="btn btn-quiet">Batal</a>
+  </div>
+</form>

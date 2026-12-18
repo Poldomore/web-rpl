@@ -1,0 +1,60 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import PageHead from '@/components/admin/PageHead.astro';
+import StatusBadge from '@/components/admin/StatusBadge.astro';
+import { Icon, type IconName } from '@/components/icons';
+import { db, expireStalePOs, type PurchaseOrder } from '@/lib/db';
+import { rupiah, todayWIB, formatDateTime, SCHEME_LABEL } from '@/lib/format';
+
+const n = (sql: string, ...args: unknown[]) => (db.prepare(sql).get(...args) as { v: number | null }).v ?? 0;
+
+expireStalePOs();
+const since = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+const metrics: [IconName, string, string | number, string, boolean?][] = [
+  ['bag', 'PO masuk', n(`SELECT COUNT(*) v FROM PurchaseOrder WHERE createdAt >= ? AND status IN ('DP_PAID','PAID_FULL')`, since), '7 hari terakhir'],
+  ['banknote', 'Pendapatan diterima', rupiah(n(`SELECT SUM(amount) v FROM PaymentTransaction WHERE status = 'PAID' AND paidAt >= ?`, since)), '7 hari terakhir'],
+  ['calendar', 'Kontrak aktif', n(`SELECT COUNT(*) v FROM PurchaseOrder WHERE scheme = 'CONTRACT' AND status IN ('DP_PAID','PAID_FULL') AND endDate >= ?`, todayWIB()), 'Sedang diantar harian'],
+  ['wallet', 'DP belum lunas', n(`SELECT COUNT(*) v FROM PurchaseOrder WHERE status = 'DP_PAID'`), 'Perlu ditagih via WhatsApp', true],
+];
+const latest = db.prepare('SELECT * FROM PurchaseOrder ORDER BY createdAt DESC LIMIT 5').all() as PurchaseOrder[];
+---
+<Admin>
+  <PageHead overline="Ringkasan" title="Dashboard dapur" sub="Pantau purchase order, pembayaran, dan kontrak yang berjalan.">
+    <a href="/admin/po" class="btn btn-secondary">Lihat semua PO <Icon name="arrowRight" /></a>
+  </PageHead>
+  <div class="metrics">
+    {metrics.map(([icon, label, value, sub, hi]) => (
+      <div class={'card metric' + (hi ? ' metric-hi' : '')}>
+        <span class="metric-icon"><Icon name={icon} size={16} /></span>
+        <span class="muted small">{label}</span>
+        <span class="metric-value">{value}</span>
+        <span class="muted small">{sub}</span>
+      </div>
+    ))}
+  </div>
+  <div class="card card-pad">
+    <div class="between" style="margin-bottom: 16px">
+      <h2 class="title">PO terbaru</h2>
+      <span class="badge badge-soft">5 terakhir</span>
+    </div>
+    {latest.length ? (
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>No. PO</th><th>Waktu</th><th>Nama</th><th>Skema</th><th>Total</th><th>Status</th></tr></thead>
+          <tbody>
+            {latest.map((po) => (
+              <tr>
+                <td><a href={`/admin/po/${po.poNumber}`}>{po.poNumber}</a></td>
+                <td>{formatDateTime(po.createdAt)}</td>
+                <td>{po.recipientName}</td>
+                <td>{SCHEME_LABEL[po.scheme]}</td>
+                <td class="price">{rupiah(po.grandTotal)}</td>
+                <td><StatusBadge status={po.status} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <p class="muted">Belum ada PO.</p>}
+  </div>
+</Admin>

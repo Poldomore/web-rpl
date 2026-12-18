@@ -1,0 +1,39 @@
+---
+import Shop from '@/layouts/Shop.astro';
+import WaRedirect from '@/components/WaRedirect';
+import { Icon } from '@/components/icons';
+import { getPO, ownerWa } from '@/lib/db';
+import { rupiah, SCHEME_LABEL, PAYMENT_LABEL } from '@/lib/format';
+import { ownerMessage, scheduleText, waLink } from '@/lib/wa';
+
+const data = getPO(Astro.params.poNumber!);
+if (!data) return new Response(null, { status: 404 });
+const { po, items } = data;
+if (po.status !== 'DP_PAID' && po.status !== 'PAID_FULL') return Astro.redirect(`/bayar/${po.poNumber}`);
+
+const url = waLink(ownerWa(), ownerMessage(po, items));
+const remaining = po.grandTotal - po.amountPaid;
+---
+<Shop title="Pembayaran berhasil" noindex>
+  <section class="section">
+    <div class="container">
+      <div class="card card-pad center-card stack" style="gap: 20px">
+        <div class="success-icon"><Icon name="check" size={34} /></div>
+        <div>
+          <h1 class="h2">Pembayaran berhasil</h1>
+          <p class="muted" style="margin: 8px 0 0">Purchase Order <strong style="color: var(--text)">{po.poNumber}</strong></p>
+        </div>
+        <dl class="kv card-pad" style="background: var(--cream); border-radius: 14px; margin: 0">
+          <dt>Paket</dt><dd>{items.map((i) => <div>{i.packageName} × {i.qty} porsi</div>)}</dd>
+          <dt>Skema</dt><dd>{SCHEME_LABEL[po.scheme]}</dd>
+          <dt>{po.scheme === 'CONTRACT' ? 'Periode' : 'Tanggal kirim'}</dt><dd>{scheduleText(po)}</dd>
+          <dt>Total</dt><dd>{rupiah(po.grandTotal)}</dd>
+          <dt>Dibayar</dt><dd style="color: var(--green)">{rupiah(po.amountPaid)} ({PAYMENT_LABEL[po.paymentOption]})</dd>
+          <dt>Sisa</dt><dd>{rupiah(remaining)}</dd>
+        </dl>
+        <p style="margin: 0">Pesananmu akan dikonfirmasi oleh owner via WhatsApp.</p>
+        <WaRedirect client:load url={url} />
+      </div>
+    </div>
+  </section>
+</Shop>

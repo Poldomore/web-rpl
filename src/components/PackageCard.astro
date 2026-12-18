@@ -1,0 +1,18 @@
+---
+import { AddOneButton, toCartItem, type CardPackage } from './shop';
+import { rupiah } from '@/lib/format';
+
+const { pkg } = Astro.props as { pkg: CardPackage };
+---
+<article class="card pkg">
+  <img class="pkg-img" src={pkg.imageUrl} alt="" loading="lazy" />
+  <div class="pkg-body">
+    <span class="overline">{pkg.category}</span>
+    <a class="pkg-name" href={`/paket/${pkg.slug}`}>{pkg.name}</a>
+    <p class="pkg-desc">{pkg.description}</p>
+    <div class="pkg-foot">
+      <span class="price">{rupiah(pkg.pricePerPortion)}</span>
+      <AddOneButton client:visible item={toCartItem(pkg)} />
+    </div>
+  </div>
+</article>

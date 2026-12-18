@@ -1,0 +1,7 @@
+---
+import { STATUS_LABEL } from '@/lib/format';
+import type { PoStatus } from '@/lib/db';
+
+const { status } = Astro.props as { status: PoStatus };
+---
+<span class={`badge badge-${status}`}>{STATUS_LABEL[status]}</span>

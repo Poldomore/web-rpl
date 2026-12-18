@@ -1,0 +1,39 @@
+---
+import Base from './Base.astro';
+import { Icon, type IconName } from '@/components/icons';
+
+const LINKS: [string, string, IconName][] = [
+  ['/admin', 'Dashboard', 'grid'],
+  ['/admin/po', 'Purchase Order', 'clipboard'],
+  ['/admin/paket', 'Kelola Paket', 'box'],
+  ['/admin/pengaturan', 'Pengaturan', 'sliders'],
+];
+const admin = Astro.locals.admin;
+const path = Astro.url.pathname;
+const initials = admin.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+---
+<Base title="Ruang dapur" noindex>
+  <div class="admin">
+    <aside class="sidebar">
+      <div class="logo"><Icon name="cloche" size={26} />Masakin</div>
+      <div class="sidebar-sub">Ruang dapur</div>
+      <nav aria-label="Admin" style="display: contents">
+        {LINKS.map(([href, label, icon]) => (
+          <a href={href} class="side-link" aria-current={(href === '/admin' ? path === href : path.startsWith(href)) ? 'page' : undefined}>
+            <Icon name={icon} />{label}
+          </a>
+        ))}
+      </nav>
+      <div class="side-push" style="flex: 1" />
+      <a class="side-link side-quiet" href="/" target="_blank" rel="noreferrer"><Icon name="external" /> Lihat situs</a>
+      <form method="post" action="/admin/logout"><button class="side-link side-quiet"><Icon name="logout" /> Keluar</button></form>
+    </aside>
+    <div class="admin-body">
+      <header class="topbar">
+        <span class="muted">Workspace Masakin</span>
+        <span class="row" style="gap: 10px"><span class="avatar" aria-hidden="true">{initials}</span><strong>{admin.name}</strong></span>
+      </header>
+      <main class="admin-main"><slot /></main>
+    </div>
+  </div>
+</Base>

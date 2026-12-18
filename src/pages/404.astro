@@ -1,0 +1,16 @@
+---
+import Shop from '@/layouts/Shop.astro';
+import { Icon } from '@/components/icons';
+---
+<Shop title="Halaman tidak ditemukan" noindex>
+  <section class="section">
+    <div class="container">
+      <div class="card empty center-card">
+        <div class="empty-icon"><Icon name="cloche" size={24} /></div>
+        <h1 class="h2">Halaman tidak ditemukan</h1>
+        <p class="muted">Paket ini mungkin sudah tidak tersedia.</p>
+        <a href="/paket" class="btn btn-primary">Lihat paket</a>
+      </div>
+    </div>
+  </section>
+</Shop>

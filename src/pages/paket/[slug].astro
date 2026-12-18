@@ -1,0 +1,46 @@
+---
+import Shop from '@/layouts/Shop.astro';
+import { AddToCart, toCartItem } from '@/components/shop';
+import { Icon } from '@/components/icons';
+import { activePackageBySlug, contractDays } from '@/lib/db';
+import { rupiah } from '@/lib/format';
+
+const p = activePackageBySlug(Astro.params.slug!);
+if (!p) return new Response(null, { status: 404 });
+const contents: string[] = JSON.parse(p.contents);
+const days = contractDays();
+const contract = p.contractPricePerPortion ?? p.pricePerPortion;
+---
+<Shop title={p.name} description={p.description} og={{ title: `${p.name} · Masakin`, description: p.description, image: p.imageUrl }}>
+  <section class="section">
+    <div class="container" style="display: grid; gap: 28px">
+      <a href="/paket" class="back-link"><Icon name="arrowLeft" /> Kembali ke paket</a>
+      <div class="detail">
+        <div style="display: grid; gap: 12px">
+          <img class="detail-img" src={p.imageUrl} alt={`Foto paket ${p.name}`} />
+          <span class="row small muted"><Icon name="leaf" size={16} /> Dimasak pada hari kirim</span>
+        </div>
+        <div style="display: grid; gap: 18px">
+          <span class="overline">Paket {p.category}</span>
+          <h1 class="h1">{p.name}</h1>
+          <div class="detail-price">{rupiah(p.pricePerPortion)} <span class="muted small" style="font-weight: 400">/porsi</span></div>
+          <p class="muted" style="margin: 0">{p.description}</p>
+          <hr class="divider" />
+          <div class="info">
+            <Icon name="calendar" />
+            <div>
+              <strong>Kontrak 1 bulan: {rupiah(contract)}/porsi/hari</strong>
+              <span>Diantar setiap hari selama {days} hari ({rupiah(contract * days)} per porsi). Pilih skemanya saat checkout.</span>
+            </div>
+          </div>
+          <AddToCart client:load item={toCartItem(p)} />
+          <span class="hint">Variasi menu harian untuk kontrak bisa dibahas dengan owner via WhatsApp.</span>
+        </div>
+      </div>
+      <div class="card card-pad" style="display: grid; gap: 14px">
+        <h2 class="h3">Isi paket</h2>
+        <ul class="contents">{contents.map((c) => <li>{c}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+</Shop>

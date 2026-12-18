@@ -3,14 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "test": "node --test --experimental-strip-types lib/pricing.test.ts"
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node --env-file-if-exists=.env.local dist/server/entry.mjs",
+    "test": "node --test --experimental-strip-types src/lib/pricing.test.ts"
   },
   "dependencies": {
+    "@astrojs/node": "~11.1.15",
+    "@astrojs/react": "^7.0.1",
+    "astro": "~7.3.8",
     "better-sqlite3": "^11.7.0",
-    "next": "^15.1.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

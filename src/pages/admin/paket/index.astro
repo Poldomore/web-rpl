@@ -1,0 +1,60 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import PageHead from '@/components/admin/PageHead.astro';
+import { Icon } from '@/components/icons';
+import { db, type Package } from '@/lib/db';
+import { rupiah } from '@/lib/format';
+
+const q = Astro.url.searchParams.get('q') || '';
+const status = Astro.url.searchParams.get('status') || '';
+const where = ['archivedAt IS NULL'];
+const args: string[] = [];
+if (status === 'aktif') where.push('isActive = 1');
+if (status === 'draf') where.push('isActive = 0');
+if (status === 'arsip') where[0] = 'archivedAt IS NOT NULL';
+if (q.trim()) { where.push('(name LIKE ? OR category LIKE ?)'); args.push(`%${q.trim()}%`, `%${q.trim()}%`); }
+const rows = db.prepare(`SELECT * FROM Package WHERE ${where.join(' AND ')} ORDER BY sortOrder, name`).all(...args) as Package[];
+const tabs = [['', 'Semua'], ['aktif', 'Aktif'], ['draf', 'Draf'], ['arsip', 'Arsip']];
+const href = (s: string) => `/admin/paket?${new URLSearchParams({ ...(q && { q }), ...(s && { status: s }) })}`;
+---
+<Admin>
+  <div class="stack" style="gap: 24px">
+    <PageHead overline="Katalog dapur" title="Kelola Paket" sub="Atur isi paket, harga, dan ketersediaan.">
+      <a href="/admin/paket/baru" class="btn btn-primary">Tambah paket <Icon name="arrowRight" /></a>
+    </PageHead>
+    <div class="between">
+      <form class="search" role="search" style="width: min(100%, 340px)">
+        {status && <input type="hidden" name="status" value={status} />}
+        <Icon name="search" />
+        <label for="q" class="sr-only">Cari paket</label>
+        <input class="input" id="q" name="q" type="search" value={q} placeholder="Cari nama atau kategori" />
+      </form>
+      <nav class="pills" aria-label="Filter status">
+        {tabs.map(([v, l]) => <a href={href(v)} class="pill" aria-current={status === v ? 'page' : undefined}>{l}</a>)}
+      </nav>
+    </div>
+    <div class="card card-pad table-wrap">
+      {rows.length ? (
+        <table class="table">
+          <thead><tr><th>Paket</th><th>Harga</th><th>Kontrak /hari</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {rows.map((p) => (
+              <tr>
+                <td>
+                  <div class="row">
+                    <img class="thumb" src={p.imageUrl} alt="" />
+                    <div><a href={`/admin/paket/${p.id}`}>{p.name}</a><div class="muted small">{p.category}{p.isFeatured ? ' · ★ Unggulan' : ''}</div></div>
+                  </div>
+                </td>
+                <td class="price">{rupiah(p.pricePerPortion)}</td>
+                <td>{p.contractPricePerPortion ? rupiah(p.contractPricePerPortion) : '-'}</td>
+                <td>{p.archivedAt ? <span class="badge badge-EXPIRED">Arsip</span> : p.isActive ? <span class="badge badge-active">Aktif</span> : <span class="badge badge-draft">Draf</span>}</td>
+                <td><a href={`/admin/paket/${p.id}`} class="row small" style="gap: 6px; font-weight: 600"><Icon name="pencil" size={15} /> Edit</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p class="muted" style="margin: 0">Tidak ada paket.</p>}
+    </div>
+  </div>
+</Admin>

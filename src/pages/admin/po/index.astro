@@ -1,0 +1,66 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import PageHead from '@/components/admin/PageHead.astro';
+import StatusBadge from '@/components/admin/StatusBadge.astro';
+import { db, expireStalePOs, type PurchaseOrder } from '@/lib/db';
+import { rupiah, formatDateTime, SCHEME_LABEL, STATUS_LABEL } from '@/lib/format';
+
+expireStalePOs();
+const sp = Astro.url.searchParams;
+const q = sp.get('q') || '';
+const skema = sp.get('skema') || '';
+const status = sp.get('status') || '';
+const where: string[] = [];
+const args: string[] = [];
+if (skema in SCHEME_LABEL) { where.push('scheme = ?'); args.push(skema); }
+if (status in STATUS_LABEL) { where.push('status = ?'); args.push(status); }
+if (q.trim()) { where.push('(poNumber LIKE ? OR recipientName LIKE ? OR phone LIKE ?)'); const like = `%${q.trim()}%`; args.push(like, like, like); }
+// shortcut: capped at 200 rows without pagination; add paging once volume grows.
+const rows = db.prepare(`SELECT * FROM PurchaseOrder ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY createdAt DESC LIMIT 200`).all(...args) as PurchaseOrder[];
+---
+<Admin>
+  <div class="stack" style="gap: 24px">
+    <PageHead overline="Pesanan" title="Purchase Order" sub="Semua PO, dengan filter skema dan status bayar." />
+    <form class="filters card card-pad" role="search">
+      <div class="field">
+        <label for="q">Cari</label>
+        <input class="input" id="q" name="q" value={q} placeholder="No. PO, nama, atau HP" />
+      </div>
+      <div class="field">
+        <label for="skema">Skema</label>
+        <select class="input" id="skema" name="skema">
+          <option value="">Semua skema</option>
+          {Object.entries(SCHEME_LABEL).map(([k, v]) => <option value={k} selected={k === skema}>{v}</option>)}
+        </select>
+      </div>
+      <div class="field">
+        <label for="status">Status bayar</label>
+        <select class="input" id="status" name="status">
+          <option value="">Semua status</option>
+          {Object.entries(STATUS_LABEL).map(([k, v]) => <option value={k} selected={k === status}>{v}</option>)}
+        </select>
+      </div>
+      <button class="btn btn-primary btn-sm" style="min-height: 40px">Terapkan</button>
+      {(q || skema || status) && <a href="/admin/po" class="btn btn-quiet btn-sm">Reset</a>}
+    </form>
+    <div class="card card-pad table-wrap">
+      {rows.length ? (
+        <table class="table">
+          <thead><tr><th>No. PO</th><th>Tanggal</th><th>Nama</th><th>Skema</th><th>Total</th><th>Status bayar</th></tr></thead>
+          <tbody>
+            {rows.map((po) => (
+              <tr>
+                <td><a href={`/admin/po/${po.poNumber}`}>{po.poNumber}</a></td>
+                <td>{formatDateTime(po.createdAt)}</td>
+                <td>{po.recipientName}<div class="muted small">{po.phone}</div></td>
+                <td>{SCHEME_LABEL[po.scheme]}</td>
+                <td class="price">{rupiah(po.grandTotal)}</td>
+                <td><StatusBadge status={po.status} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p class="muted" style="margin: 0">Tidak ada PO yang cocok.</p>}
+    </div>
+  </div>
+</Admin>

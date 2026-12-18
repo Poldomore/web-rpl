@@ -1,0 +1,42 @@
+---
+import type { ComponentProps } from 'astro/types';
+import Base from './Base.astro';
+import Logo from '@/components/Logo.astro';
+import { CartLink, Toasts } from '@/components/cart';
+import { getSetting } from '@/lib/db';
+
+type Props = ComponentProps<typeof Base>;
+const announcement = getSetting('ANNOUNCEMENT_TEXT');
+const path = Astro.url.pathname;
+const nav = [['/', 'Beranda'], ['/paket', 'Paket']];
+---
+<Base {...Astro.props}>
+  {announcement && <div class="announce">{announcement}</div>}
+  <header class="header">
+    <div class="container header-inner">
+      <Logo />
+      <nav class="nav pills" aria-label="Utama">
+        {nav.map(([href, label]) => (
+          <a class="pill" href={href} aria-current={(href === '/' ? path === '/' : path.startsWith(href)) ? 'page' : undefined}>{label}</a>
+        ))}
+      </nav>
+      <CartLink client:load />
+    </div>
+  </header>
+  <main><slot /></main>
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <Logo />
+        <p class="footer-tag">Katering rumahan · sekali kirim atau langganan</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="/paket">Paket</a>
+        <a href="/keranjang">Keranjang</a>
+        <a href="/#keunggulan">Tentang</a>
+      </nav>
+      <div class="footer-copy">© {new Date().getFullYear()} Masakin</div>
+    </div>
+  </footer>
+  <Toasts client:load />
+</Base>

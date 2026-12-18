@@ -1,0 +1,27 @@
+---
+import Base from '@/layouts/Base.astro';
+import EwalletButtons from '@/components/EwalletButtons';
+import { db, type PaymentTransaction } from '@/lib/db';
+import { GATEWAY } from '@/lib/gateway';
+import { rupiah, METHOD_LABEL, type PayMethod } from '@/lib/format';
+
+/* Stands in for the e-wallet app the gateway would redirect to. */
+if (GATEWAY !== 'sandbox') return new Response(null, { status: 404 });
+const ref = Astro.params.ref!;
+const tx = db.prepare('SELECT * FROM PaymentTransaction WHERE gatewayRef = ?').get(ref) as PaymentTransaction | undefined;
+if (!tx) return new Response(null, { status: 404 });
+const po = db.prepare('SELECT poNumber FROM PurchaseOrder WHERE id = ?').get(tx.purchaseOrderId) as { poNumber: string };
+---
+<Base title="E-wallet (sandbox)" noindex>
+  <main class="section">
+    <div class="container">
+      <div class="card card-pad center-card stack">
+        <span class="overline">Sandbox · {METHOD_LABEL[tx.method as PayMethod]}</span>
+        <h1 class="h2">Konfirmasi pembayaran</h1>
+        <p class="muted">Merchant: Masakin · {po.poNumber}</p>
+        <p class="price" style="font-size: 2rem; margin: 0">{rupiah(tx.amount)}</p>
+        <EwalletButtons client:load gatewayRef={ref} poNumber={po.poNumber} pending={tx.status === 'PENDING'} />
+      </div>
+    </div>
+  </main>
+</Base>

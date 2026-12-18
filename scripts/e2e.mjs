@@ -28,7 +28,7 @@ assert.equal(poRow(po1).phone, '6281234567890');
 
 // 5: success page before payment redirects to the pay page
 r = await fetch(`${B}/berhasil/${po1}`, { redirect: 'manual' });
-assert.ok([303, 307, 308].includes(r.status) && r.headers.get('location').includes(`/bayar/${po1}`), 'berhasil redirects when unpaid');
+assert.ok([302, 303, 307, 308].includes(r.status) && r.headers.get('location').includes(`/bayar/${po1}`), 'berhasil redirects when unpaid');
 
 // webhook security: bad signature, wrong amount
 const ref1 = lastTx(po1).gatewayRef;

@@ -1,0 +1,30 @@
+---
+import QRCode from 'qrcode';
+import Shop from '@/layouts/Shop.astro';
+import PayPanel from '@/components/PayPanel';
+import { CheckoutSteps } from '@/components/shop';
+import { getPO } from '@/lib/db';
+import { expireTxIfDue, GATEWAY } from '@/lib/gateway';
+
+const data = getPO(Astro.params.poNumber!);
+if (!data) return new Response(null, { status: 404 });
+const { po, txs } = data;
+if (po.status === 'DP_PAID' || po.status === 'PAID_FULL') return Astro.redirect(`/berhasil/${po.poNumber}`);
+
+const tx = txs[0] ? expireTxIfDue(txs[0]) : null;
+const qr = tx?.status === 'PENDING' && tx.qrString ? await QRCode.toDataURL(tx.qrString, { margin: 1, width: 480, color: { dark: '#173d2b' } }) : null;
+---
+<Shop title="Pembayaran" noindex>
+  <section class="section">
+    <div class="container stack" style="gap: 24px">
+      <CheckoutSteps current={2} />
+      <PayPanel client:load
+        poNumber={po.poNumber}
+        poStatus={po.status}
+        tx={tx && { status: tx.status, method: tx.method, amount: tx.amount, expiresAt: tx.expiresAt, redirectUrl: tx.redirectUrl, gatewayRef: tx.gatewayRef }}
+        qr={qr}
+        sandbox={GATEWAY === 'sandbox'}
+      />
+    </div>
+  </section>
+</Shop>

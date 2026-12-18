@@ -1,0 +1,38 @@
+---
+import '@/styles/globals.css';
+
+type Props = {
+  title?: string;
+  /** Full title, without the " · Masakin" suffix. */
+  absoluteTitle?: string;
+  description?: string;
+  noindex?: boolean;
+  og?: { title: string; description: string; image: string };
+};
+const { title, absoluteTitle, description = 'Pesan paket katering rumahan sekali kirim atau langganan bulanan. Bayar DP 50% atau lunas lewat QRIS dan e-wallet.', noindex, og } = Astro.props;
+const fullTitle = absoluteTitle ?? (title ? `${title} · Masakin` : 'Masakin — Katering Rumahan');
+const site = process.env.SITE_URL || 'http://localhost:3000';
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {og && (
+      <>
+        <meta property="og:title" content={og.title} />
+        <meta property="og:description" content={og.description} />
+        <meta property="og:image" content={new URL(og.image, site).href} />
+      </>
+    )}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&display=swap" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

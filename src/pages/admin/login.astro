@@ -1,0 +1,35 @@
+---
+import Base from '@/layouts/Base.astro';
+import { Icon } from '@/components/icons';
+import { login } from '@/lib/admin';
+
+let error: string | null = null;
+let email = '';
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  email = String(fd.get('email') ?? '');
+  error = login(fd, Astro.request.headers, Astro.cookies);
+  if (!error) return Astro.redirect('/admin', 303);
+}
+---
+<Base title="Ruang dapur" noindex>
+  <main style="min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--green)">
+    <form method="post" class="card card-pad stack" style="width: min(100%, 400px)">
+      <div class="logo" style="font-family: var(--font-sans)"><Icon name="cloche" size={26} />Masakin</div>
+      <div>
+        <h1 style="font-size: 1.4rem">Ruang dapur</h1>
+        <p class="muted small" style="margin: 4px 0 0">Masuk untuk mengelola paket dan purchase order.</p>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input class="input" id="email" name="email" type="email" autocomplete="username" required value={email} />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      {error && <div class="alert" role="alert">{error}</div>}
+      <button class="btn btn-primary btn-block">Masuk</button>
+    </form>
+  </main>
+</Base>

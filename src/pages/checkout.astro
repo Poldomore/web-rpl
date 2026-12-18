@@ -1,0 +1,9 @@
+---
+import Shop from '@/layouts/Shop.astro';
+import CheckoutForm from '@/components/CheckoutForm';
+import { contractDays, minLeadDays } from '@/lib/db';
+import { addDays, todayWIB } from '@/lib/format';
+---
+<Shop title="Checkout" noindex>
+  <CheckoutForm client:load minDate={addDays(todayWIB(), minLeadDays())} contractDays={contractDays()} />
+</Shop>

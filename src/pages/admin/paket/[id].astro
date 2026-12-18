@@ -1,0 +1,48 @@
+---
+import Admin from '@/layouts/Admin.astro';
+import PackageForm from '@/components/admin/PackageForm.astro';
+import { db, type Package } from '@/lib/db';
+import { archivePackage, deletePackage, savePackage } from '@/lib/admin';
+
+const id = Astro.params.id!;
+let error: string | null = null;
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  fd.set('id', id);
+  const act = fd.get('_action');
+  if (act === 'archive') archivePackage(fd);
+  else if (act === 'delete') deletePackage(fd);
+  else error = await savePackage(fd);
+  if (!error) return Astro.redirect('/admin/paket', 303);
+}
+
+const pkg = db.prepare('SELECT * FROM Package WHERE id = ?').get(id) as Package | undefined;
+if (!pkg) return new Response(null, { status: 404 });
+const used = !!db.prepare('SELECT 1 FROM PurchaseOrderItem WHERE packageId = ?').get(pkg.id);
+---
+<Admin>
+  <div class="stack" style="gap: 24px">
+    <h1 class="admin-title">Edit paket</h1>
+    <PackageForm pkg={pkg} error={error} />
+    <div class="card card-pad stack" style="max-width: 760px">
+      <h2 style="font-size: 1.05rem">{pkg.archivedAt ? 'Paket diarsipkan' : 'Arsipkan paket'}</h2>
+      <p class="muted small" style="margin: 0">
+        {pkg.archivedAt ? 'Paket ini tidak tampil di situs dan tidak bisa dipesan.' : 'Paket yang diarsipkan hilang dari situs, tapi tetap tercatat di PO lama.'}
+      </p>
+      <div class="row" style="flex-wrap: wrap">
+        <form method="post">
+          <input type="hidden" name="_action" value="archive" />
+          <input type="hidden" name="archive" value={pkg.archivedAt ? '0' : '1'} />
+          <button class="btn btn-secondary btn-sm">{pkg.archivedAt ? 'Pulihkan dari arsip' : 'Arsipkan'}</button>
+        </form>
+        {!used && (
+          <form method="post">
+            <input type="hidden" name="_action" value="delete" />
+            <button class="btn btn-danger btn-sm">Hapus permanen</button>
+          </form>
+        )}
+      </div>
+      {used && <p class="hint" style="margin: 0">Paket ini sudah dipakai di PO, jadi hanya bisa diarsipkan.</p>}
+    </div>
+  </div>
+</Admin>

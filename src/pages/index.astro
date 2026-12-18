@@ -1,0 +1,63 @@
+---
+import Shop from '@/layouts/Shop.astro';
+import PackageCard from '@/components/PackageCard.astro';
+import { Icon, type IconName } from '@/components/icons';
+import { activePackages } from '@/lib/db';
+
+const PERKS: [IconName, string, string][] = [
+  ['leaf', 'Bahan segar', 'Disiapkan pada hari kirim'],
+  ['cloche', 'Masakan rumahan', 'Bumbu diracik dari dapur kami'],
+  ['calendar', 'Sekali kirim atau langganan', 'Kontrak 1 bulan, diantar tiap hari'],
+];
+const featured = activePackages().filter((p) => p.isFeatured).slice(0, 4);
+---
+<Shop absoluteTitle="Masakin — Katering Rumahan, Sekali Kirim atau Langganan"
+  og={{ title: 'Masakin — Katering Rumahan', description: 'Pilih paket, bayar DP 50% atau lunas, langsung terhubung ke owner via WhatsApp.', image: '/img/hero.jpg' }}>
+  <section class="hero">
+    <div class="container">
+      <div class="hero-card">
+        <div class="hero-text">
+          <span class="overline">Katering rumahan · Paket harian & bulanan</span>
+          <h1 class="hero-title">Rasa rumah, <em>siap santap.</em></h1>
+          <p>Pilih paket favoritmu, kirim sekali atau langganan sebulan penuh. Bayar DP 50% atau lunas, lalu owner kami menghubungimu via WhatsApp.</p>
+          <div><a href="/paket" class="btn btn-accent">Lihat paket <Icon name="arrowRight" /></a></div>
+        </div>
+        <img class="hero-img" src="/img/hero.jpg" alt="Nasi ayam bakar dengan sambal, tomat, dan jeruk limau dalam kotak" fetchpriority="high" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 24px">
+    <div class="container" style="display: grid; gap: 28px">
+      <div class="between" style="align-items: flex-end">
+        <div class="page-head">
+          <span class="overline">Paket favorit</span>
+          <h2 class="h2">Favorit dari dapur kami</h2>
+          <p>Empat paket rumahan yang paling sering dipesan.</p>
+        </div>
+        <a href="/paket" class="btn btn-secondary">Semua paket <Icon name="arrowRight" /></a>
+      </div>
+      {featured.length ? (
+        <div class="grid-4">{featured.map((p) => <PackageCard pkg={p} />)}</div>
+      ) : (
+        <p class="muted">Paket akan segera hadir.</p>
+      )}
+      <div id="keunggulan" class="perks">
+        {PERKS.map(([icon, title, text]) => (
+          <div class="perk">
+            <span class="perk-icon"><Icon name={icon} /></span>
+            <div><strong>{title}</strong><span>{text}</span></div>
+          </div>
+        ))}
+      </div>
+      <div class="cta-band">
+        <div>
+          <span class="overline">Dari dapur Masakin</span>
+          <h2 class="h2">Pesan dulu, kami masak.</h2>
+          <p>Pilih kontrak 1 bulan saat checkout: diantar setiap hari, cukup bayar DP 50% dulu.</p>
+        </div>
+        <a href="/paket" class="btn btn-accent">Pilih paket <Icon name="arrowRight" /></a>
+      </div>
+    </div>
+  </section>
+</Shop>
